@@ -16,7 +16,7 @@
 	<div class="container">
     	<div class="jumbotron">
       		<h1 class="display-4">Page des utilisateurs de PhotoForYou</h1>
-      		<?php echo '<p class="lead">Bonjour '.$_SESSION['NomUtilisateur'].' comment allez vous ?</p>'?>
+      		<?php echo '<p class="lead">Bonjour '.htmlspecialchars($_SESSION['NomUtilisateur'] ?? '', ENT_QUOTES, 'UTF-8').' comment allez vous ?</p>'?>
       		<hr class="my-4">
     </div>
   <?php

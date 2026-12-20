@@ -1,12 +1,40 @@
 <?php
 include ("include/entete.inc.php");
+$erreur = '';
 if (isset($_POST['valider']))
 {
-  $user = new User(['Nom' => $_POST['nom'], 'Prenom' => $_POST['prenom'], 'Mail' => $_POST['mail'], 'Mdp' => $_POST['motdepasse1'],  'Type' => $_POST['choixType']]); 
-  $manager->add($user);
-  header('Location: inscriptionOK.php'); 
-}
+  if (!csrf_ok())
+  {
+    $erreur = "Session expirée, merci de réessayer.";
+  }
+  else
+  {
+    $nom = trim(is_string($_POST['nom'] ?? null) ? $_POST['nom'] : '');
+    $prenom = trim(is_string($_POST['prenom'] ?? null) ? $_POST['prenom'] : '');
+    $mailBrut = is_string($_POST['mail'] ?? null) ? $_POST['mail'] : '';
+    $mail = filter_var($mailBrut, FILTER_VALIDATE_EMAIL);
+    $motDePasse = is_string($_POST['motdepasse1'] ?? null) ? $_POST['motdepasse1'] : '';
+    $confirmation = is_string($_POST['motdepasse2'] ?? null) ? $_POST['motdepasse2'] : '';
+    $type = is_string($_POST['choixType'] ?? null) ? $_POST['choixType'] : '';
 
+    if ($nom === '' || $prenom === '' || $mail === false || strlen($motDePasse) < 8
+      || !hash_equals($motDePasse, $confirmation) || !in_array($type, ['client', 'Photographe'], true))
+    {
+      $erreur = "Champs invalides : vérifiez les informations et choisissez un mot de passe d'au moins 8 caractères.";
+    }
+    elseif ($manager->getUser($mail))
+    {
+      $erreur = "Un compte existe déjà avec cette adresse e-mail.";
+    }
+    else
+    {
+      $user = new User(['Nom' => $nom, 'Prenom' => $prenom, 'Mail' => $mail, 'Mdp' => $motDePasse, 'Type' => $type]);
+      $manager->add($user);
+      header('Location: inscriptionOK.php');
+      exit;
+    }
+  }
+}
 ?>
 
 <!DOCTYPE html>
@@ -26,7 +54,11 @@ if (isset($_POST['valider']))
       <hr class="my-4">
       <p>Vous ferez bientôt parti de nos membres. Vous avez fait le bon choix ;-)</p>
     </div>
+    <?php if ($erreur !== ''): ?>
+      <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($erreur, ENT_QUOTES, 'UTF-8'); ?></div>
+    <?php endif; ?>
     <form method="post" oninput='motdepasse2.setCustomValidity(motdepasse2.value != motdepasse1.value ?  "Mot de passe non identique" : "")' id="form"  novalidate>
+      <?php echo csrf_field(); ?>
       <div class="form-group row">
         <div class="col-md-4 mb-3">
           <label for="prenom">Prénom</label>

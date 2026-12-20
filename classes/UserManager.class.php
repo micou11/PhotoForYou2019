@@ -15,7 +15,7 @@ class UserManager
 		$q->bindValue(':prenom', $user->getPrenom());
 		$q->bindValue(':type', $user->getType());
 		$q->bindValue(':mail', $user->getMail());
-		$q->bindValue(':mdp', $user->getMdp());
+		$q->bindValue(':mdp', password_hash($user->getMdp(), PASSWORD_DEFAULT));
 
 		$q->execute();
 
@@ -26,15 +26,16 @@ class UserManager
 
 	public function getUser($sonMail)
 	{
-		$q= $this->_db->query('SELECT Nom, Prenom, Mail, Mdp, Type FROM users WHERE Mail = "'. $sonMail .'"');
+		$q = $this->_db->prepare('SELECT Nom, Prenom, Mail, Mdp, Type FROM users WHERE Mail = :mail');
+		$q->execute([':mail' => $sonMail]);
 		$userInfo = $q->fetch(PDO::FETCH_ASSOC);
 		if ($userInfo)
 		{
 			return new User($userInfo);
-		}	
+		}
 		else
 		{
-			return $userInfo;
+			return false;
 		}
 	}
 
@@ -43,11 +44,16 @@ class UserManager
 		return $this->_db->query("SELECT COUNT(*) FROM users")->fetchColumn();
 	}
 
+	public function updatePassword($mail, $hash)
+	{
+		$q = $this->_db->prepare('UPDATE users SET mdp = :mdp WHERE mail = :mail');
+		$q->execute([':mdp' => $hash, ':mail' => $mail]);
+	}
+
 	public function exists($mailUser, $mdpUser)
 	{
-		$q= $this->_db->prepare('SELECT COUNT(*) FROM users WHERE mail = :mail AND mdp = :mdp');
-		$q->execute([':mail'=> $mailUser, ':mdp'=> $mdpUser]);
-		return (bool) $q->fetchColumn();
+		$user = $this->getUser($mailUser);
+		return $user && password_verify($mdpUser, (string) $user->getMdp());
 	}
 
 	public function setDb(PDO $db)
